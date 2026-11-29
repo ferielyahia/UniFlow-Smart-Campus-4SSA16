@@ -1,0 +1,10 @@
+C:\Users\haifa\UniFlow-Smart-Campus-4SSA16\Backend\Course-Service\src\main\java\tn\esprit\courseservice\controller\CourseController.java
+C:\Users\haifa\UniFlow-Smart-Campus-4SSA16\Backend\Course-Service\src\main\java\tn\esprit\courseservice\controller\SubjectController.java
+C:\Users\haifa\UniFlow-Smart-Campus-4SSA16\Backend\Course-Service\src\main\java\tn\esprit\courseservice\controller\TeacherAssignmentController.java
+C:\Users\haifa\UniFlow-Smart-Campus-4SSA16\Backend\Course-Service\src\main\java\tn\esprit\courseservice\CourseServiceApplication.java
+C:\Users\haifa\UniFlow-Smart-Campus-4SSA16\Backend\Course-Service\src\main\java\tn\esprit\courseservice\entity\Course.java
+C:\Users\haifa\UniFlow-Smart-Campus-4SSA16\Backend\Course-Service\src\main\java\tn\esprit\courseservice\entity\Subject.java
+C:\Users\haifa\UniFlow-Smart-Campus-4SSA16\Backend\Course-Service\src\main\java\tn\esprit\courseservice\entity\TeacherAssignment.java
+C:\Users\haifa\UniFlow-Smart-Campus-4SSA16\Backend\Course-Service\src\main\java\tn\esprit\courseservice\repository\CourseRepository.java
+C:\Users\haifa\UniFlow-Smart-Campus-4SSA16\Backend\Course-Service\src\main\java\tn\esprit\courseservice\repository\SubjectRepository.java
+C:\Users\haifa\UniFlow-Smart-Campus-4SSA16\Backend\Course-Service\src\main\java\tn\esprit\courseservice\repository\TeacherAssignmentRepository.java
