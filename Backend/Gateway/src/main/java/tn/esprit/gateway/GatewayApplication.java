@@ -3,10 +3,21 @@ package tn.esprit.gateway;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
+import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClient;
+import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClients;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
+import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
 import org.springframework.context.annotation.Bean;
+import reactor.core.publisher.Mono;
 
+import java.net.URI;
+
+@LoadBalancerClients({
+        // Random pour Campus Life, pondere pour Timetable
+        @LoadBalancerClient(name = "campus-life-service", configuration = CampusLifeLoadBalancerConfig.class),
+        @LoadBalancerClient(name = "timetable-service", configuration = TimetableLoadBalancerConfig.class)
+})
 @EnableDiscoveryClient
 @SpringBootApplication
 public class GatewayApplication {
@@ -32,7 +43,21 @@ public class GatewayApplication {
                         .uri("lb://student-service"))
                 .route("Course", r -> r.path("/api/courses/**")
                         .uri("lb://course-service"))
-                .route("Timetable", r -> r.path("/api/timetable/**")
+                .route("Timetable", r -> r.path("/api/timetables/**", "/api/sessions/**", "/api/time-slots/**")
+                        .filters(f -> f
+                                // Affiche dans la reponse le port de l'instance choisie
+                                .filter((exchange, chain) -> {
+                                    exchange.getResponse().beforeCommit(() -> {
+                                        URI uri = exchange.getAttribute(ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR);
+                                        if (uri != null) {
+                                            exchange.getResponse().getHeaders().set("X-Instance-Port", String.valueOf(uri.getPort()));
+                                        }
+                                        return Mono.empty();
+                                    });
+                                    return chain.filter(exchange);
+                                })
+                                .circuitBreaker(c -> c.setName("timetableCB")
+                                        .setFallbackUri("forward:/fallback/timetable")))
                         .uri("lb://timetable-service"))
                 .route("Attendance", r -> r.path("/api/attendance/**")
                         .uri("lb://attendance-service"))
