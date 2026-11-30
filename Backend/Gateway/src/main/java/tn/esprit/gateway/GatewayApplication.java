@@ -4,12 +4,13 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClient;
+import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClients;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@LoadBalancerClient(name = "campus-life-service", configuration = RandomLoadBalancerConfig.class)
+@LoadBalancerClients(defaultConfiguration = RandomLoadBalancerConfig.class)
 //si c'était pour tous les microservices on utilise une seule classe avec
-//@LoadBalancerClients(defaultConfiguration = RandomConfig.class)
+//@LoadBalancerClients(defaultConfiguration = RandomLoadBalancerConfig.class)
 @EnableDiscoveryClient
 @SpringBootApplication
 public class GatewayApplication {
