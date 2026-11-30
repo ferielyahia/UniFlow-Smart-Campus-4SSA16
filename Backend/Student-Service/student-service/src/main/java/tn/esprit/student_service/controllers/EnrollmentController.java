@@ -1,12 +1,14 @@
 package tn.esprit.student_service.controllers;
 
 import tn.esprit.student_service.entities.Enrollment;
-import tn.esprit.student_service.services.EnrollmentService;
+import tn.esprit.student_service.services.impls.EnrollmentService;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/enrollments")
@@ -22,10 +24,12 @@ public class EnrollmentController {
     @PostMapping
     public ResponseEntity<Enrollment> addEnrollment(
             @RequestBody Enrollment enrollment) {
-        return new ResponseEntity<>(
-                enrollmentService.addEnrollment(enrollment),
-                HttpStatus.CREATED
-        );
+
+        Enrollment savedEnrollment =
+                enrollmentService.addEnrollment(enrollment);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(savedEnrollment);
     }
 
     // Récupérer toutes les inscriptions
@@ -38,9 +42,15 @@ public class EnrollmentController {
     @GetMapping("/{id}")
     public ResponseEntity<Enrollment> getEnrollmentById(
             @PathVariable Long id) {
-        return enrollmentService.getEnrollmentById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+
+        Optional<Enrollment> enrollment =
+                enrollmentService.getEnrollmentById(id);
+
+        if (enrollment.isPresent()) {
+            return ResponseEntity.ok(enrollment.get());
+        }
+
+        return ResponseEntity.notFound().build();
     }
 
     // Modifier une inscription
@@ -49,24 +59,33 @@ public class EnrollmentController {
             @PathVariable Long id,
             @RequestBody Enrollment enrollment) {
 
-        if (enrollmentService.getEnrollmentById(id).isEmpty()) {
+        Optional<Enrollment> existingEnrollment =
+                enrollmentService.getEnrollmentById(id);
+
+        if (!existingEnrollment.isPresent()) {
             return ResponseEntity.notFound().build();
         }
 
-        return ResponseEntity.ok(
-                enrollmentService.updateEnrollment(id, enrollment)
-        );
+        Enrollment updatedEnrollment =
+                enrollmentService.updateEnrollment(id, enrollment);
+
+        return ResponseEntity.ok(updatedEnrollment);
     }
 
     // Supprimer une inscription
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteEnrollment(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteEnrollment(
+            @PathVariable Long id) {
 
-        if (enrollmentService.getEnrollmentById(id).isEmpty()) {
+        Optional<Enrollment> existingEnrollment =
+                enrollmentService.getEnrollmentById(id);
+
+        if (!existingEnrollment.isPresent()) {
             return ResponseEntity.notFound().build();
         }
 
         enrollmentService.deleteEnrollment(id);
+
         return ResponseEntity.noContent().build();
     }
 }
