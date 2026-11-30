@@ -1,14 +1,15 @@
-package tn.esprit.student_service.services;
+package tn.esprit.student_service.services.impls;
 
 import tn.esprit.student_service.entities.AcademicYear;
 import tn.esprit.student_service.repositories.AcademicYearRepository;
 import org.springframework.stereotype.Service;
+import tn.esprit.student_service.services.IAcademicYearServices;
 
 import java.util.List;
 import java.util.Optional;
 
 @Service
-public class AcademicYearService {
+public class AcademicYearService implements IAcademicYearServices {
 
     private final AcademicYearRepository academicYearRepository;
 
