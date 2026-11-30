@@ -1,4 +1,4 @@
-package tn.esprit.gateway;
+package tn.esprit;
 
 import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClient;
