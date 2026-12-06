@@ -3,6 +3,8 @@ package tn.esprit.courseservice.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +21,8 @@ import java.util.Map;
 @RequestMapping("/api/courses")
 @Tag(name = "Courses", description = "Gestion des cours")
 public class CourseController {
+
+    private static final Logger log = LoggerFactory.getLogger(CourseController.class);
 
     private final CourseRepository courseRepository;
     private final SubjectRepository subjectRepository;
@@ -52,6 +56,7 @@ public class CourseController {
     @ApiResponse(responseCode = "200", description = "Port de l'instance")
     @GetMapping("/instance")
     public Map<String, String> instance() {
+        log.info("Requete /instance traitee par l'instance du port {}", port);
         return Map.of("service", "course-service", "port", port);
     }
 
