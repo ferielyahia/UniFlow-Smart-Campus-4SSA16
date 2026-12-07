@@ -5,23 +5,17 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
+import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClient;
 import org.springframework.context.annotation.Bean;
 
 @EnableDiscoveryClient
 @SpringBootApplication
+@LoadBalancerClient(name = "room-service", configuration = RandomLoadBalancerConfig.class)
 public class GatewayApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(GatewayApplication.class, args);
     }
-
-//    @Bean
-//    public RouteLocator gatewayRoutes(RouteLocatorBuilder builder) {
-//        return builder.routes()
-//                .route("CampusLife", r -> r.path("/events/**", "/registrations/**")
-//                        .uri("http://localhost:8086"))
-//                .build();
-//    }
 
     @Bean
     public RouteLocator gatewayRoutes(RouteLocatorBuilder builder) {
@@ -36,7 +30,10 @@ public class GatewayApplication {
                         .uri("lb://timetable-service"))
                 .route("Attendance", r -> r.path("/api/attendance/**")
                         .uri("lb://attendance-service"))
-                .route("Room", r -> r.path("/api/rooms/**")
+                .route("Room", r -> r.path("/api/rooms/**", "/api/port")
+                        .filters(f -> f.circuitBreaker(c -> c
+                                .setName("roomCircuitBreaker")
+                                .setFallbackUri("forward:/fallback/room")))
                         .uri("lb://room-service"))
                 // Documentation Swagger
                 .route("CampusLifeDocs", r -> r.path("/campus-life/v3/api-docs")
@@ -59,5 +56,4 @@ public class GatewayApplication {
                         .uri("lb://room-service"))
                 .build();
     }
-
-    }
+}
