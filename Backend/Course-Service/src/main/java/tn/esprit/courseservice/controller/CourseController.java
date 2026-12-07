@@ -103,6 +103,20 @@ public class CourseController {
         return ResponseEntity.ok(courseRepository.save(existing));
     }
 
+    @Operation(summary = "Ouvrir ou fermer un cours aux inscriptions")
+    @ApiResponse(responseCode = "200", description = "Disponibilité modifiée")
+    @ApiResponse(responseCode = "404", description = "Cours introuvable")
+    @PatchMapping("/{id}/availability")
+    public ResponseEntity<Course> setAvailability(@PathVariable Long id,
+                                                  @RequestParam boolean available) {
+        Course course = courseRepository.findById(id).orElse(null);
+        if (course == null) {
+            return ResponseEntity.notFound().build();
+        }
+        course.setAvailable(available);
+        return ResponseEntity.ok(courseRepository.save(course));
+    }
+
     @Operation(summary = "Supprimer un cours")
     @ApiResponse(responseCode = "204", description = "Cours supprimé")
     @ApiResponse(responseCode = "404", description = "Cours introuvable")

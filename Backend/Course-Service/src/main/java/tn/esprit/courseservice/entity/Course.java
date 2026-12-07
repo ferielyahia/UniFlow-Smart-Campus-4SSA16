@@ -16,6 +16,9 @@ public class Course {
 
     private int credits;
 
+    // true = cours ouvert aux inscriptions, false = cours fermé
+    private Boolean available = true;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "subject_id")
     private Subject subject;
@@ -30,6 +33,8 @@ public class Course {
     public void setDescription(String description) { this.description = description; }
     public int getCredits() { return credits; }
     public void setCredits(int credits) { this.credits = credits; }
+    public Boolean getAvailable() { return available; }
+    public void setAvailable(Boolean available) { this.available = available; }
     public Subject getSubject() { return subject; }
     public void setSubject(Subject subject) { this.subject = subject; }
 }
