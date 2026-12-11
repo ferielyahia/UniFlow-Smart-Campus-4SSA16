@@ -6,6 +6,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Set;
 
 @Entity
@@ -25,8 +26,8 @@ public class Event {
     String location;
     @Enumerated(value = EnumType.STRING)
     Category category;
-    LocalDate startDate;
-    LocalDate endDate;
+    LocalDateTime startDate;
+    LocalDateTime endDate;
     Integer capacity;
     @Enumerated(value = EnumType.STRING)
     EventStatus status;

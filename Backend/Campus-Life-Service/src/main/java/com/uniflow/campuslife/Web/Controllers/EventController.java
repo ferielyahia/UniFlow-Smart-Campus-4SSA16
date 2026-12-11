@@ -1,6 +1,8 @@
 package com.uniflow.campuslife.Web.Controllers;
 
 import com.uniflow.campuslife.Domain.Event;
+import com.uniflow.campuslife.Dto.StudentDto;
+import com.uniflow.campuslife.FeignClient.StudentClient;
 import com.uniflow.campuslife.Services.IEventServices;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -16,6 +18,7 @@ import java.util.List;
 @Tag(name = "Events", description = "Gestion des événements du campus")
 public class EventController {
     private final IEventServices iEventServices;
+    private final StudentClient studentClient;
 
     @Operation(summary = "Add : Event")
     @ApiResponse(responseCode = "200", description = "Event Added")
@@ -50,6 +53,12 @@ public class EventController {
     @GetMapping("getAll")
     List<Event> afficherEvents() {
         return iEventServices.getAll();
+    }
+
+    @Operation(summary = "OpenFeign : récupérer un étudiant depuis Student Service")
+    @GetMapping("student/{id}")
+    StudentDto getStudent(@PathVariable Long id) {
+        return studentClient.findById(id);
     }
 
 }
