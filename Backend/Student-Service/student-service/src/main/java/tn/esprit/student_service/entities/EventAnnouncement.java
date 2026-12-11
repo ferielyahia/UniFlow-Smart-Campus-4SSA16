@@ -3,7 +3,6 @@ package tn.esprit.student_service.entities;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -32,9 +31,9 @@ public class EventAnnouncement {
 
     private String category;
 
-    private LocalDate startDate;
+    private LocalDateTime startDate;
 
-    private LocalDate endDate;
+    private LocalDateTime endDate;
 
     private Integer capacity;
 

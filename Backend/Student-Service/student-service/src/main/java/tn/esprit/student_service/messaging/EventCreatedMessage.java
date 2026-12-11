@@ -1,6 +1,6 @@
 package tn.esprit.student_service.messaging;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public record EventCreatedMessage(
         Long eventId,
@@ -8,8 +8,8 @@ public record EventCreatedMessage(
         String description,
         String location,
         String category,
-        LocalDate startDate,
-        LocalDate endDate,
+        LocalDateTime startDate,
+        LocalDateTime endDate,
         Integer capacity,
         String status,
         String organizerId,
