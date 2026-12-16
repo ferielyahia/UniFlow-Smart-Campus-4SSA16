@@ -37,6 +37,14 @@ public class Reservation {
     @Column(nullable = false, length = 20)
     private ReservationStatus status = ReservationStatus.ACTIVE;
 
+    // Référence vers la classe (Student-Service), renseignée pour S1
+    @Column(name = "class_id")
+    private Long classId;
+
+    // Référence vers l'événement (Campus-Life-Service), renseignée pour S3
+    @Column(name = "event_id")
+    private Long eventId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "room_id", nullable = false)
     @JsonIgnore
@@ -58,6 +66,10 @@ public class Reservation {
     public void setEndTime(LocalTime endTime) { this.endTime = endTime; }
     public ReservationStatus getStatus() { return status; }
     public void setStatus(ReservationStatus status) { this.status = status; }
+    public Long getClassId() { return classId; }
+    public void setClassId(Long classId) { this.classId = classId; }
+    public Long getEventId() { return eventId; }
+    public void setEventId(Long eventId) { this.eventId = eventId; }
     public Room getRoom() { return room; }
     public void setRoom(Room room) { this.room = room; }
 }
