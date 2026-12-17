@@ -1,0 +1,51 @@
+{
+  "realm": "uniflow",
+  "enabled": true,
+  "displayName": "UniFlow Smart Campus",
+  "roles": {
+    "realm": [
+      { "name": "STUDENT" },
+      { "name": "STAFF" },
+      { "name": "ADMIN" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "uniflow-client",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "protocol": "openid-connect"
+    }
+  ],
+  "users": [
+    {
+      "username": "student",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "Student123!", "temporary": false }
+      ],
+      "realmRoles": ["STUDENT"]
+    },
+    {
+      "username": "staff",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "Staff123!", "temporary": false }
+      ],
+      "realmRoles": ["STAFF"]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "Admin123!", "temporary": false }
+      ],
+      "realmRoles": ["ADMIN"]
+    }
+  ]
+}
