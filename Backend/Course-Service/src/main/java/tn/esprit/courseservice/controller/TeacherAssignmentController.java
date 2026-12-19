@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.courseservice.entity.Course;
 import tn.esprit.courseservice.entity.TeacherAssignment;
+import tn.esprit.courseservice.producer.CourseProducer;
 import tn.esprit.courseservice.repository.CourseRepository;
 import tn.esprit.courseservice.repository.TeacherAssignmentRepository;
 
@@ -20,11 +21,14 @@ public class TeacherAssignmentController {
 
     private final TeacherAssignmentRepository assignmentRepository;
     private final CourseRepository courseRepository;
+    private final CourseProducer courseProducer;
 
     public TeacherAssignmentController(TeacherAssignmentRepository assignmentRepository,
-                                       CourseRepository courseRepository) {
+                                       CourseRepository courseRepository,
+                                       CourseProducer courseProducer) {
         this.assignmentRepository = assignmentRepository;
         this.courseRepository = courseRepository;
+        this.courseProducer = courseProducer;
     }
 
     @Operation(summary = "Lister toutes les affectations")
@@ -66,7 +70,10 @@ public class TeacherAssignmentController {
         }
         assignment.setId(null);
         assignment.setCourse(course);
-        return ResponseEntity.status(HttpStatus.CREATED).body(assignmentRepository.save(assignment));
+        TeacherAssignment saved = assignmentRepository.save(assignment);
+        courseProducer.envoyerAffectation("Enseignant " + saved.getTeacherId()
+                + " affecté au cours " + course.getTitle() + " (" + saved.getRole() + ")");
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @Operation(summary = "Modifier une affectation")

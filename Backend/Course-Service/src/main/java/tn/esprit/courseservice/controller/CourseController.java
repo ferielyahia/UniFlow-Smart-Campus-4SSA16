@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.courseservice.entity.Course;
 import tn.esprit.courseservice.entity.Subject;
+import tn.esprit.courseservice.producer.CourseProducer;
 import tn.esprit.courseservice.repository.CourseRepository;
 import tn.esprit.courseservice.repository.SubjectRepository;
 
@@ -26,13 +27,17 @@ public class CourseController {
 
     private final CourseRepository courseRepository;
     private final SubjectRepository subjectRepository;
+    private final CourseProducer courseProducer;
 
     @Value("${server.port}")
     private String port;
 
-    public CourseController(CourseRepository courseRepository, SubjectRepository subjectRepository) {
+    public CourseController(CourseRepository courseRepository,
+                            SubjectRepository subjectRepository,
+                            CourseProducer courseProducer) {
         this.courseRepository = courseRepository;
         this.subjectRepository = subjectRepository;
+        this.courseProducer = courseProducer;
     }
 
     @Operation(summary = "Lister tous les cours")
@@ -74,7 +79,9 @@ public class CourseController {
         }
         course.setId(null);
         course.setSubject(subject);
-        return ResponseEntity.status(HttpStatus.CREATED).body(courseRepository.save(course));
+        Course saved = courseRepository.save(course);
+        courseProducer.envoyerNotification("Nouveau cours disponible : " + saved.getTitle());
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @Operation(summary = "Modifier un cours")
@@ -114,7 +121,12 @@ public class CourseController {
             return ResponseEntity.notFound().build();
         }
         course.setAvailable(available);
-        return ResponseEntity.ok(courseRepository.save(course));
+        Course saved = courseRepository.save(course);
+        if (!available) {
+            courseProducer.envoyerCoursFerme("Cours fermé : " + saved.getTitle()
+                    + " (id=" + saved.getId() + ")");
+        }
+        return ResponseEntity.ok(saved);
     }
 
     @Operation(summary = "Supprimer un cours")
