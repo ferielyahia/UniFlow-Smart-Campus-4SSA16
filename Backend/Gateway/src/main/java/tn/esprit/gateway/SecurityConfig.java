@@ -1,4 +1,3 @@
-
 package tn.esprit.gateway;
 
 import java.util.Collection;
@@ -7,6 +6,7 @@ import java.util.Map;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
@@ -16,6 +16,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverterAdapter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 import reactor.core.publisher.Mono;
 
@@ -23,12 +26,48 @@ import reactor.core.publisher.Mono;
 public class SecurityConfig {
 
     @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        configuration.setAllowedOrigins(
+                List.of("http://localhost:4201")
+        );
+
+        configuration.setAllowedMethods(
+                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+        );
+
+        configuration.setAllowedHeaders(
+                List.of("Authorization", "Content-Type", "Accept", "Origin")
+        );
+
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
+    }
+
+    @Bean
     public SecurityWebFilterChain securityWebFilterChain(
             ServerHttpSecurity http) {
 
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
+
+                .cors(cors ->
+                        cors.configurationSource(corsConfigurationSource())
+                )
+
                 .authorizeExchange(exchanges -> exchanges
+
+                        // Autoriser les requêtes de vérification CORS
+                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                         .pathMatchers(
                                 "/actuator/health",
                                 "/actuator/info",
@@ -43,8 +82,11 @@ public class SecurityConfig {
                                 "/attendance/v3/api-docs",
                                 "/room/v3/api-docs"
                         ).permitAll()
+
+                        // Les autres requêtes nécessitent un JWT valide
                         .anyExchange().authenticated()
                 )
+
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.jwt(jwt ->
                                 jwt.jwtAuthenticationConverter(
@@ -52,40 +94,39 @@ public class SecurityConfig {
                                 )
                         )
                 )
+
                 .build();
     }
 
+    @Bean
+    public Converter<Jwt, Mono<AbstractAuthenticationToken>>
+    jwtAuthenticationConverter() {
 
-@Bean
-public Converter<Jwt, Mono<AbstractAuthenticationToken>>
-jwtAuthenticationConverter() {
+        JwtAuthenticationConverter converter =
+                new JwtAuthenticationConverter();
 
-    JwtAuthenticationConverter converter =
-            new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
 
-    converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            Map<String, Object> realmAccess =
+                    jwt.getClaim("realm_access");
 
-        Map<String, Object> realmAccess =
-                jwt.getClaim("realm_access");
+            if (realmAccess == null) {
+                return List.<GrantedAuthority>of();
+            }
 
-        if (realmAccess == null) {
-            return List.<GrantedAuthority>of();
-        }
+            Object rolesObject = realmAccess.get("roles");
 
-        Object rolesObject = realmAccess.get("roles");
+            if (!(rolesObject instanceof Collection<?> roles)) {
+                return List.<GrantedAuthority>of();
+            }
 
-        if (!(rolesObject instanceof Collection<?> roles)) {
-            return List.<GrantedAuthority>of();
-        }
+            return roles.stream()
+                    .filter(String.class::isInstance)
+                    .map(role -> (GrantedAuthority)
+                            new SimpleGrantedAuthority("ROLE_" + role))
+                    .toList();
+        });
 
-        return roles.stream()
-                .filter(String.class::isInstance)
-                .map(role -> (GrantedAuthority)
-                        new SimpleGrantedAuthority("ROLE_" + role))
-                .toList();
-    });
-
-    return new ReactiveJwtAuthenticationConverterAdapter(converter);
-}
-
+        return new ReactiveJwtAuthenticationConverterAdapter(converter);
+    }
 }
