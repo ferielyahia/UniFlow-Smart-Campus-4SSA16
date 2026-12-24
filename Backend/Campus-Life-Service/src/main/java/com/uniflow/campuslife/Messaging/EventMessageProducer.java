@@ -1,11 +1,10 @@
 package com.uniflow.campuslife.Messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 @RequiredArgsConstructor
@@ -21,11 +20,12 @@ public class EventMessageProducer {
     private String routingKey;
 
     public void publishEventCreated(EventCreatedMessage message) {
-        try {
-            String json = objectMapper.writeValueAsString(message);
-            rabbitTemplate.convertAndSend(exchange, routingKey, json);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Unable to serialize event message", e);
-        }
+        String json = objectMapper.writeValueAsString(message);
+        rabbitTemplate.convertAndSend(exchange, routingKey, json);
+    }
+
+    public void publishEventCancelled(Long reservationId) {
+        rabbitTemplate.convertAndSend(RabbitMQConfig.EVENT_CANCELLED_QUEUE,
+                String.valueOf(reservationId));
     }
 }

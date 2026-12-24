@@ -1,67 +1,70 @@
 package com.uniflow.campuslife.Services.Impls;
 
-import com.uniflow.campuslife.Client.StudentClient;
 import com.uniflow.campuslife.Domain.Event;
+import com.uniflow.campuslife.Domain.EventStatus;
 import com.uniflow.campuslife.Domain.Registration;
+import com.uniflow.campuslife.Domain.RegistrationStatus;
+import com.uniflow.campuslife.FeignClient.StudentClient;
 import com.uniflow.campuslife.Repository.IEventRepository;
 import com.uniflow.campuslife.Repository.IRegistrationRepository;
 import com.uniflow.campuslife.Services.IRegistrationServices;
-import feign.FeignException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class RegistrationServices implements IRegistrationServices {
-
     private final IRegistrationRepository iRegistrationRepo;
     private final IEventRepository iEventRepo;
-    private final StudentClient studentClient;
+    private final StudentClient studentClient; // appel synchrone OpenFeign
 
     @Override
     public Registration addRegistration(Registration registration, Long idEvent) {
-
-        // 1. Vérifier l'existence de l'événement
+        // Règle 1 : l'événement doit exister
         Event event = iEventRepo.findById(idEvent)
-                .orElseThrow(() -> new EntityNotFoundException("Event not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Événement introuvable"));
 
-        // 2. Vérifier l'existence de l'étudiant via OpenFeign
-        try {
-    studentClient.getStudentById(registration.getStudentId());
+        // Règle 2 : l'étudiant doit exister (appel synchrone vers Student)
+        // si Student renvoie 404 → FeignException.NotFound → 404
+        studentClient.findById(registration.getStudentId());
 
-} catch (FeignException.NotFound e) {
-    throw new ResponseStatusException(
-            HttpStatus.NOT_FOUND,
-            "Student not found"
-    );
+        // Règle 3 : l'événement doit être publié
+        if (event.getStatus() != EventStatus.PUBLISHED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Événement non publié");
+        }
+        // Règle 4 : une seule inscription par étudiant et par événement
+        if (iRegistrationRepo.existsByEventIdAndStudentId(idEvent, registration.getStudentId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Étudiant déjà inscrit à cet événement");
+        }
+        // Règle 5 : capacité
+        if (event.getCapacity() != null && iRegistrationRepo
+                .countByEventIdAndStatus(idEvent, RegistrationStatus.CONFIRMED) >= event.getCapacity()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Événement complet");
+        }
 
-} catch (FeignException e) {
-    throw new ResponseStatusException(
-            HttpStatus.SERVICE_UNAVAILABLE,
-            "Student-Service is currently unavailable"
-    );
-}
-
-        // 3. Associer l'événement et sauvegarder
         registration.setEvent(event);
+        registration.setRegistrationDate(LocalDate.now());
+        registration.setStatus(RegistrationStatus.CONFIRMED);
         return iRegistrationRepo.save(registration);
     }
 
     @Override
     public Registration getRegistration(Long id) {
         return iRegistrationRepo.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Registration not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Inscription introuvable"));
     }
 
     @Override
     public Registration updateRegistration(Long id, Registration registration) {
+        Registration existing = getRegistration(id);
         registration.setId(id);
-        registration.setEvent(getRegistration(id).getEvent());
+        registration.setEvent(existing.getEvent());
         return iRegistrationRepo.save(registration);
     }
 
