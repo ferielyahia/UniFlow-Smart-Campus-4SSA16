@@ -33,6 +33,7 @@ public class Event {
     EventStatus status;
     String organizerId;
     Long roomId;
+    Long reservationId;
 
     @JsonManagedReference
     @ToString.Exclude

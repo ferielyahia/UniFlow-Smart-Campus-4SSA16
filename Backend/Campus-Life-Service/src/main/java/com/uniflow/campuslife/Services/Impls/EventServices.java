@@ -5,6 +5,8 @@ import com.uniflow.campuslife.Domain.EventStatus;
 import com.uniflow.campuslife.Dto.ReservationDto;
 import com.uniflow.campuslife.Dto.ReservationRequest;
 import com.uniflow.campuslife.FeignClient.RoomClient;
+import com.uniflow.campuslife.Messaging.EventCreatedMessage;
+import com.uniflow.campuslife.Messaging.EventMessageProducer;
 import com.uniflow.campuslife.Repository.IEventRepository;
 import com.uniflow.campuslife.Services.IEventServices;
 import jakarta.persistence.EntityNotFoundException;
@@ -12,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import com.uniflow.campuslife.Domain.RegistrationStatus;
+import com.uniflow.campuslife.Repository.IRegistrationRepository;
 
 import java.util.List;
 
@@ -19,13 +23,16 @@ import java.util.List;
 @RequiredArgsConstructor
 public class EventServices implements IEventServices {
     private final IEventRepository iEventRepo;
-    private final RoomClient roomClient; // appel synchrone OpenFeign
+    private final IRegistrationRepository iRegistrationRepo;
+    private final RoomClient roomClient;                       // synchrone
+    private final EventMessageProducer eventMessageProducer;   // asynchrone
 
     @Override
     public Event addEvent(Event event) {
+        event.setId(null);
+        event.setReservationId(null);
         event.setStatus(EventStatus.PUBLISHED);
 
-        // Salle optionnelle : réservation AVANT l'enregistrement de l'événement
         if (event.getRoomId() != null) {
             if (event.getOrganizerId() == null || event.getOrganizerId().isBlank()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -34,22 +41,48 @@ public class EventServices implements IEventServices {
             if (!event.getStartDate().toLocalDate().equals(event.getEndDate().toLocalDate())
                     || !event.getEndDate().isAfter(event.getStartDate())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Avec une salle, l'événement doit finir après son début, le même jour");
+                        "L'événement doit finir après son début, le même jour");
             }
-
-            ReservationRequest request = new ReservationRequest(
+            ReservationDto reservation = roomClient.reserver(new ReservationRequest(
                     event.getRoomId(),
-                    event.getOrganizerId(),               // reservedBy
-                    "Événement : " + event.getTitle(),    // purpose
-                    event.getStartDate().toLocalDate(),   // reservationDate
-                    event.getStartDate().toLocalTime(),   // startTime
-                    event.getEndDate().toLocalTime());    // endTime
-
-            // 201 → on continue ; 404 / 409 / 503 → exception → événement non publié
-            ReservationDto reservation = roomClient.reserver(request);
-            System.out.println("Salle réservée, réservation n° " + reservation.id());
+                    event.getOrganizerId(),
+                    "Événement : " + event.getTitle(),
+                    event.getStartDate().toLocalDate(),
+                    event.getStartDate().toLocalTime(),
+                    event.getEndDate().toLocalTime()));
+            event.setReservationId(reservation.id());
         }
-        return iEventRepo.save(event);
+
+        Event saved = iEventRepo.save(event);
+        eventMessageProducer.publishEventCreated(new EventCreatedMessage(
+                saved.getId(), saved.getTitle(), saved.getDescription(), saved.getLocation(),
+                saved.getCategory() != null ? saved.getCategory().name() : null,
+                saved.getStartDate(), saved.getEndDate(), saved.getCapacity(),
+                saved.getStatus().name(), saved.getOrganizerId(), saved.getRoomId()));
+        return saved;
+    }
+
+    @Override
+    public Event cancelEvent(Long id) {
+        Event event = getEvent(id);
+        if (event.getStatus() != EventStatus.PUBLISHED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Seul un événement publié peut être annulé");
+        }
+        event.setStatus(EventStatus.CANCELLED);
+        Event saved = iEventRepo.save(event);
+
+        // Annuler les inscriptions liées
+        if (saved.getRegistrations() != null) {
+            System.out.println("Inscriptions à annuler : " + saved.getRegistrations().size());
+            saved.getRegistrations().forEach(r -> r.setStatus(RegistrationStatus.CANCELLED));
+            iRegistrationRepo.saveAll(saved.getRegistrations());
+        }
+
+        if (saved.getReservationId() != null) {
+            eventMessageProducer.publishEventCancelled(saved.getReservationId());
+        }
+        return saved;
     }
 
     @Override
@@ -66,7 +99,6 @@ public class EventServices implements IEventServices {
         existing.setLocation(event.getLocation());
         existing.setCategory(event.getCategory());
         existing.setCapacity(event.getCapacity());
-        // Règle de gestion : la salle et les dates ne sont pas modifiables après publication
         return iEventRepo.save(existing);
     }
 

@@ -61,4 +61,9 @@ public class EventController {
         return studentClient.findById(id);
     }
 
+    @PutMapping("cancel/{id}")
+    Event annulerEvent(@PathVariable Long id) {
+        return iEventServices.cancelEvent(id);
+    }
+
 }

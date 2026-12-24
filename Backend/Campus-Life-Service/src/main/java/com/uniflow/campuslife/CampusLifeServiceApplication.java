@@ -11,8 +11,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 @OpenAPIDefinition(servers = @Server(url = "/"))
 public class CampusLifeServiceApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(CampusLifeServiceApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(CampusLifeServiceApplication.class, args);
+    }
 }
