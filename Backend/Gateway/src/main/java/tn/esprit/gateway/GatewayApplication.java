@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 @LoadBalancerClients(defaultConfiguration = RandomLoadBalancerConfig.class)
 //si c'était pour tous les microservices on utilise une seule classe avec
 //@LoadBalancerClients(defaultConfiguration = RandomLoadBalancerConfig.class)
+//pour un seul microservice @LoadBalancerClient(name = "campus-life-service", configuration = RandomLoadBalancerConfig.class)
 @EnableDiscoveryClient
 @SpringBootApplication
 public class GatewayApplication {

@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQConfig {
 
+    public static final String EVENT_CANCELLED_QUEUE = "uniflow.event.cancelled.queue";
+
     @Value("${app.rabbitmq.queue}")
     private String queueName;
 
@@ -23,6 +25,11 @@ public class RabbitMQConfig {
     @Bean
     public Queue eventQueue() {
         return new Queue(queueName, true);
+    }
+
+    @Bean
+    public Queue eventCancelledQueue() {
+        return new Queue(EVENT_CANCELLED_QUEUE, true);
     }
 
     @Bean

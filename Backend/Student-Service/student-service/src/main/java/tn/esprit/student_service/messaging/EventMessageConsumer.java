@@ -1,6 +1,6 @@
 package tn.esprit.student_service.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
@@ -43,4 +43,6 @@ public class EventMessageConsumer {
 
         announcementRepository.save(announcement);
     }
+
+
 }

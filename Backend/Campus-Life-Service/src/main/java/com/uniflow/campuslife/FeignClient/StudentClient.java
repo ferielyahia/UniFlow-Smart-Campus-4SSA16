@@ -1,6 +1,6 @@
+package com.uniflow.campuslife.FeignClient;
 
-package com.uniflow.campuslife.Client;
-
+import com.uniflow.campuslife.Dto.StudentDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -9,5 +9,5 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface StudentClient {
 
     @GetMapping("/api/students/{id}")
-    Object getStudentById(@PathVariable("id") Long id);
+    StudentDto findById(@PathVariable("id") Long id);
 }
