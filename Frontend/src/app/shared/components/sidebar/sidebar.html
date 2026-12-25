@@ -1,0 +1,47 @@
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">U</div>
+    <div>
+      <h2>UniFlow</h2>
+      <span>SMART CAMPUS</span>
+    </div>
+  </div>
+
+  <div class="menu-label">MENU PRINCIPAL</div>
+
+  <nav class="navigation">
+    <a routerLink="/" routerLinkActive="active"
+       [routerLinkActiveOptions]="{ exact: true }">
+      <span>▦</span> Dashboard
+    </a>
+
+    <a routerLink="/students" routerLinkActive="active">
+      <span>♙</span> Étudiants
+    </a>
+
+    <a routerLink="/courses" routerLinkActive="active">
+      <span>▤</span> Cours
+    </a>
+
+    <a routerLink="/timetable" routerLinkActive="active">
+      <span>▦</span> Emploi du temps
+    </a>
+
+    <a routerLink="/attendance" routerLinkActive="active">
+      <span>✓</span> Présences
+    </a>
+
+    <a routerLink="/rooms" routerLinkActive="active">
+      <span>⌂</span> Salles
+    </a>
+
+    <a routerLink="/campus-life" routerLinkActive="active">
+      <span>♡</span> Vie du campus
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <span class="status-dot"></span>
+    Campus connecté
+  </div>
+</aside>
