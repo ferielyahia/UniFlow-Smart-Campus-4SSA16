@@ -9,6 +9,16 @@
         <outputRelativeToContentRoot value="true" />
         <module name="eureka-server" />
         <module name="Gateway" />
+        <module name="room-service" />
+      </profile>
+      <profile name="Annotation profile for student-service" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+        </processorPath>
+        <module name="student-service" />
       </profile>
       <profile name="Annotation profile for campus-life-service" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
@@ -16,9 +26,9 @@
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
         </processorPath>
         <module name="campus-life-service" />
-        <module name="student-service" />
       </profile>
     </annotationProcessing>
   </component>
@@ -27,6 +37,7 @@
       <module name="Gateway" options="-parameters" />
       <module name="campus-life-service" options="-parameters" />
       <module name="eureka-server" options="-parameters" />
+      <module name="room-service" options="-parameters" />
       <module name="student-service" options="-parameters" />
     </option>
   </component>
