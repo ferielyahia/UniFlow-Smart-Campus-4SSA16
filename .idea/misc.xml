@@ -8,6 +8,7 @@
         <option value="$PROJECT_DIR$/Backend/Campus-Life-Service/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/Eureka-Server/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/Gateway/pom.xml" />
+        <option value="$PROJECT_DIR$/Backend/Room-Service/pom.xml" />
       </list>
     </option>
   </component>
