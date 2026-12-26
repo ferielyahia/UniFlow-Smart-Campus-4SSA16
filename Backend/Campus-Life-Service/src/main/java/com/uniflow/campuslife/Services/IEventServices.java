@@ -10,4 +10,5 @@ public interface IEventServices {
     Event updateEvent(Long id, Event event);
     void deleteEvent(Long id);
     List<Event> getAll();
+    Event cancelEvent(Long id);
 }

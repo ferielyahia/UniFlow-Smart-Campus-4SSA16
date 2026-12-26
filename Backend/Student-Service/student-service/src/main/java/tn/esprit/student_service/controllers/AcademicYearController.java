@@ -1,12 +1,14 @@
 package tn.esprit.student_service.controllers;
 
 import tn.esprit.student_service.entities.AcademicYear;
-import tn.esprit.student_service.services.AcademicYearService;
+import tn.esprit.student_service.services.impls.AcademicYearService;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/academic-years")
@@ -22,10 +24,12 @@ public class AcademicYearController {
     @PostMapping
     public ResponseEntity<AcademicYear> addAcademicYear(
             @RequestBody AcademicYear academicYear) {
-        return new ResponseEntity<>(
-                academicYearService.addAcademicYear(academicYear),
-                HttpStatus.CREATED
-        );
+
+        AcademicYear savedAcademicYear =
+                academicYearService.addAcademicYear(academicYear);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(savedAcademicYear);
     }
 
     // Récupérer toutes les années académiques
@@ -38,9 +42,15 @@ public class AcademicYearController {
     @GetMapping("/{id}")
     public ResponseEntity<AcademicYear> getAcademicYearById(
             @PathVariable Long id) {
-        return academicYearService.getAcademicYearById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+
+        Optional<AcademicYear> academicYear =
+                academicYearService.getAcademicYearById(id);
+
+        if (academicYear.isPresent()) {
+            return ResponseEntity.ok(academicYear.get());
+        }
+
+        return ResponseEntity.notFound().build();
     }
 
     // Modifier une année académique
@@ -49,24 +59,33 @@ public class AcademicYearController {
             @PathVariable Long id,
             @RequestBody AcademicYear academicYear) {
 
-        if (academicYearService.getAcademicYearById(id).isEmpty()) {
+        Optional<AcademicYear> existingAcademicYear =
+                academicYearService.getAcademicYearById(id);
+
+        if (!existingAcademicYear.isPresent()) {
             return ResponseEntity.notFound().build();
         }
 
-        return ResponseEntity.ok(
-                academicYearService.updateAcademicYear(id, academicYear)
-        );
+        AcademicYear updatedAcademicYear =
+                academicYearService.updateAcademicYear(id, academicYear);
+
+        return ResponseEntity.ok(updatedAcademicYear);
     }
 
     // Supprimer une année académique
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteAcademicYear(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteAcademicYear(
+            @PathVariable Long id) {
 
-        if (academicYearService.getAcademicYearById(id).isEmpty()) {
+        Optional<AcademicYear> existingAcademicYear =
+                academicYearService.getAcademicYearById(id);
+
+        if (!existingAcademicYear.isPresent()) {
             return ResponseEntity.notFound().build();
         }
 
         academicYearService.deleteAcademicYear(id);
+
         return ResponseEntity.noContent().build();
     }
 }

@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 @Entity
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"event_id", "studentId"}))
@@ -20,7 +21,7 @@ public class Registration {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
     Long studentId;
-    LocalDateTime registrationDate;
+    LocalDate registrationDate;
     @Enumerated(value = EnumType.STRING)
     RegistrationStatus status;
 

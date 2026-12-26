@@ -13,4 +13,11 @@ public class RabbitMQConfig {
     public Queue roomMaintenanceQueue() {
         return new Queue(MAINTENANCE_QUEUE, true);
     }
+
+    public static final String EVENT_CANCELLED_QUEUE = "uniflow.event.cancelled.queue";
+
+    @Bean
+    public Queue eventCancelledQueue() {
+        return new Queue(EVENT_CANCELLED_QUEUE, true);
+    }
 }
