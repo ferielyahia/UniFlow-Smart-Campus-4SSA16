@@ -27,10 +27,19 @@ public class SecurityConfig {
                                 "/actuator/health", "/actuator/info",
                                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"
                         ).permitAll()
-                        // Consultation des salles : tous les rôles
+                        // Autres endpoints actuator : ADMIN
+                        .requestMatchers("/actuator/**")
+                        .hasRole("ADMIN")
+                        // Fiche étudiant : STAFF et ADMIN
+                        .requestMatchers(HttpMethod.GET, "/api/rooms/students/**")
+                        .hasAnyRole("STAFF", "ADMIN")
+                        // Consultation : tous les rôles
                         .requestMatchers(HttpMethod.GET, "/api/rooms/**")
                         .hasAnyRole("STUDENT", "STAFF", "ADMIN")
-                        // Gestion des salles : ADMIN uniquement
+                        // Réservations et maintenance : STAFF et ADMIN
+                        .requestMatchers("/api/rooms/reservations/**", "/api/rooms/*/maintenance")
+                        .hasAnyRole("STAFF", "ADMIN")
+                        // Gestion des salles : ADMIN
                         .requestMatchers("/api/rooms/**")
                         .hasRole("ADMIN")
                         .anyRequest().authenticated())
