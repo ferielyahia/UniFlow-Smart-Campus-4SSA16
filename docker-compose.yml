@@ -1,0 +1,100 @@
+  x-eureka: &eureka
+    EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+
+  x-jwt: &jwt
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/uniflow
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/uniflow/protocol/openid-connect/certs
+
+  x-deps: &deps
+    mysql: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+    eureka-server: { condition: service_started }
+
+  services:
+    mysql:
+      image: mysql:8.4
+      environment:
+        MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      ports: [ "3307:3306" ]
+      volumes: [ "mysql_data:/var/lib/mysql" ]
+      healthcheck:
+        test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD" ]
+        interval: 10s
+        retries: 15
+
+    rabbitmq:
+      image: rabbitmq:4-management
+      ports: [ "5672:5672", "15672:15672" ]
+      healthcheck:
+        test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+        interval: 10s
+        retries: 15
+
+    keycloak:
+      image: quay.io/keycloak/keycloak:24.0
+      command: start-dev --import-realm
+      environment:
+        KEYCLOAK_ADMIN: admin
+        KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      ports: [ "8180:8080" ]
+      volumes:
+        - ./Infrastructure/Keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+
+    eureka-server:
+      build: ./Backend/Eureka-Server
+      image: ${DOCKER_USER}/uniflow-eureka:1.0
+      ports: [ "8761:8761" ]
+
+    gateway:
+      build: ./Backend/Gateway
+      image: ${DOCKER_USER}/uniflow-gateway:1.0
+      ports: [ "8095:8095" ]
+      environment:
+        <<: [ *eureka, *jwt ]
+      depends_on: [ eureka-server, keycloak ]
+      restart: on-failure
+
+    student-service:
+      build: ./Backend/Student-Service/student-service
+      image: ${DOCKER_USER}/uniflow-student:1.0
+      ports: [ "8081:8081" ]
+      environment:
+        <<: [ *eureka, *jwt ]
+        SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/uniflow_student_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+        SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+        SPRING_RABBITMQ_HOST: rabbitmq
+      depends_on: *deps
+      restart: on-failure
+
+    room-service:
+      build: ./Backend/Room-Service
+      image: ${DOCKER_USER}/uniflow-room:1.0
+      ports: [ "8085:8085" ]
+      environment:
+        <<: *eureka
+        SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/room_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+        SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+        SPRING_RABBITMQ_HOST: rabbitmq
+      depends_on: *deps
+      restart: on-failure
+
+    campus-life-service:
+      build: ./Backend/Campus-Life-Service
+      image: ${DOCKER_USER}/uniflow-campus-life:1.0
+      ports: [ "8086:8086" ]
+      environment:
+        <<: [ *eureka, *jwt ]
+        SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/campus_life_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+        SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+        SPRING_RABBITMQ_HOST: rabbitmq
+      depends_on: *deps
+      restart: on-failure
+
+    frontend:
+      build: ./Frontend
+      image: ${DOCKER_USER}/uniflow-frontend:1.0
+      ports: [ "4201:80" ]
+      depends_on: [ gateway ]
+
+  volumes:
+    mysql_data:
