@@ -71,5 +71,6 @@ public class Reservation {
     public Long getEventId() { return eventId; }
     public void setEventId(Long eventId) { this.eventId = eventId; }
     public Room getRoom() { return room; }
+    public Long getRoomId() { return room == null ? null : room.getId(); }
     public void setRoom(Room room) { this.room = room; }
 }
