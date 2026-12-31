@@ -1,1 +1,85 @@
-<p>courses works!</p>
+﻿
+<section class="courses-page">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">ESPACE ADMINISTRATION</span>
+      <h1>Gestion des cours</h1>
+      <p>Consulte, ajoute et g&#232;re les cours de ton campus.</p>
+    </div>
+    <button type="button" class="primary-btn" (click)="openCreateForm()">+ Ajouter un cours</button>
+  </div>
+
+  <div class="stats-card">
+    <span>Total des cours</span>
+    <strong>{{ courses().length }}</strong>
+  </div>
+
+  @if (message()) {
+    <div class="alert success">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  @if (showForm()) {
+    <form class="form-card" #courseForm="ngForm" (ngSubmit)="save()">
+      <h2>{{ editingId !== null ? 'Modifier le cours' : 'Nouveau cours' }}</h2>
+      <div class="form-grid">
+        <label>Titre *
+          <input name="title" [(ngModel)]="form.title" required />
+        </label>
+        <label>Mati&#232;re *
+          <select name="subjectId" [(ngModel)]="form.subjectId" required>
+            @for (subject of subjects(); track subject.id) {
+              <option [ngValue]="subject.id">{{ subject.name }}</option>
+            }
+          </select>
+        </label>
+        <label>Cr&#233;dits *
+          <input type="number" name="credits" min="1" [(ngModel)]="form.credits" required />
+        </label>
+        <label>Description
+          <input name="description" [(ngModel)]="form.description" />
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="refresh-btn" (click)="showForm.set(false)">Annuler</button>
+        <button type="submit" class="primary-btn" [disabled]="courseForm.invalid">Enregistrer</button>
+      </div>
+    </form>
+  }
+
+  <div class="table-card">
+    <div class="table-heading">
+      <h2>Liste des cours</h2>
+      <button type="button" class="refresh-btn" (click)="load()">Actualiser</button>
+    </div>
+    @if (loading()) {
+      <p class="empty-state">Chargement des cours...</p>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+          <tr><th>ID</th><th>Cours</th><th>Mati&#232;re</th><th>Cr&#233;dits</th><th>Statut</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            @for (course of courses(); track course.id) {
+              <tr>
+                <td>#{{ course.id }}</td>
+                <td class="course-title">{{ course.title }}</td>
+                <td>{{ course.subject?.name || '-' }}</td>
+                <td>{{ course.credits }}</td>
+                <td><span class="status" [class.inactive]="!course.available">{{ course.available ? 'Ouvert' : 'Ferm\u00e9' }}</span></td>
+                <td class="actions">
+                  <button type="button" class="refresh-btn" (click)="toggle(course)">{{ course.available ? 'Fermer' : 'Ouvrir' }}</button>
+                  <button type="button" class="edit-btn" (click)="edit(course)">Modifier</button>
+                  <button type="button" class="delete-btn" (click)="remove(course)">Supprimer</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>
