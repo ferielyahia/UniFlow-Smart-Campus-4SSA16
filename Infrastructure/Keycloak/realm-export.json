@@ -16,13 +16,18 @@
       "publicClient": true,
       "directAccessGrantsEnabled": true,
       "standardFlowEnabled": true,
-      "protocol": "openid-connect"
+      "protocol": "openid-connect",
+      "redirectUris": ["http://localhost:4201/*"],
+      "webOrigins": ["http://localhost:4201"]
     }
   ],
   "users": [
     {
       "username": "student",
       "enabled": true,
+      "firstName": "Test",
+      "lastName": "Student",
+      "email": "student@uniflow.tn",
       "emailVerified": true,
       "credentials": [
         { "type": "password", "value": "Student123!", "temporary": false }
@@ -32,6 +37,9 @@
     {
       "username": "staff",
       "enabled": true,
+      "firstName": "Test",
+      "lastName": "Staff",
+      "email": "staff@uniflow.tn",
       "emailVerified": true,
       "credentials": [
         { "type": "password", "value": "Staff123!", "temporary": false }
@@ -41,6 +49,9 @@
     {
       "username": "admin",
       "enabled": true,
+      "firstName": "Test",
+      "lastName": "Admin",
+      "email": "admin@uniflow.tn",
       "emailVerified": true,
       "credentials": [
         { "type": "password", "value": "Admin123!", "temporary": false }
