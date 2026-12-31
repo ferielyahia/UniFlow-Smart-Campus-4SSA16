@@ -1,4 +1,4 @@
-  x-eureka: &eureka
+﻿  x-eureka: &eureka
     EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
 
   x-jwt: &jwt
@@ -88,6 +88,17 @@
         SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
         SPRING_RABBITMQ_HOST: rabbitmq
       depends_on: *deps
+      restart: on-failure
+
+    attendance-service:
+      build: ./Backend/Attendance-Service/attendance-service
+      image: ${DOCKER_USER}/uniflow-attendance:1.0
+      ports: [ "8084:8084" ]
+      environment:
+        <<: [ *eureka, *jwt ]
+        SERVICES_STUDENT_URL: http://student-service:8081
+        SERVICES_TIMETABLE_URL: http://host.docker.internal:8083
+      depends_on: [ eureka-server, keycloak, student-service ]
       restart: on-failure
 
     frontend:
