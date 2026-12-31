@@ -35,9 +35,32 @@ public class StudentService implements IStudentServices {
 
     // Modifier un étudiant
     public Student updateStudent(Long id, Student student) {
-        student.setId(id);
-        return studentRepository.save(student);
-    }
+    Student existingStudent = studentRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Étudiant introuvable"));
+
+    if (student.getFirstName() != null)
+        existingStudent.setFirstName(student.getFirstName());
+
+    if (student.getLastName() != null)
+        existingStudent.setLastName(student.getLastName());
+
+    if (student.getEmail() != null)
+        existingStudent.setEmail(student.getEmail());
+
+    if (student.getPhone() != null)
+        existingStudent.setPhone(student.getPhone());
+
+    if (student.getDateOfBirth() != null)
+        existingStudent.setDateOfBirth(student.getDateOfBirth());
+
+    if (student.getRegistrationNumber() != null)
+        existingStudent.setRegistrationNumber(student.getRegistrationNumber());
+
+    if (student.getStatus() != null)
+        existingStudent.setStatus(student.getStatus());
+
+    return studentRepository.save(existingStudent);
+}
 
     // Supprimer un étudiant
     public void deleteStudent(Long id) {
