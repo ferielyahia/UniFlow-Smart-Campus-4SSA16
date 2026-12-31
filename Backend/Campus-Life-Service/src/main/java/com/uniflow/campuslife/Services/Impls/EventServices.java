@@ -104,7 +104,12 @@ public class EventServices implements IEventServices {
 
     @Override
     public void deleteEvent(Long id) {
-        iEventRepo.deleteById(id);
+        Event event = getEvent(id);
+        Long reservationId = event.getStatus() == EventStatus.PUBLISHED ? event.getReservationId() : null;
+        iEventRepo.delete(event);
+        if (reservationId != null) {
+            eventMessageProducer.publishEventCancelled(reservationId);
+        }
     }
 
     @Override

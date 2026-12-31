@@ -40,6 +40,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/announcements")
                         .hasAnyRole("STUDENT", "STAFF", "ADMIN")
 
+                        // Détail d'un étudiant (nécessaire à l'inscription)
+                        .requestMatchers(HttpMethod.GET, "/api/students/{id}")
+                        .hasAnyRole("STUDENT", "STAFF", "ADMIN")
+
                         // Consultation des étudiants : STAFF et ADMIN
                         .requestMatchers(HttpMethod.GET, "/api/students/**")
                         .hasAnyRole("STAFF", "ADMIN")

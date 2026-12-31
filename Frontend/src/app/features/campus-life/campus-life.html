@@ -1,1 +1,196 @@
-<p>campus-life works!</p>
+<section class="campus-page">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">VIE UNIVERSITAIRE</span>
+      <h1>Vie du campus</h1>
+      <p>Consulte les événements de ton campus et inscris-toi.</p>
+    </div>
+
+    @if (isAdmin) {
+      <button class="primary-btn" (click)="openCreate()">+ Ajouter un événement</button>
+    }
+  </div>
+
+  <div class="stats-card">
+    <span>Total des événements</span>
+    <strong>{{ events().length }}</strong>
+  </div>
+
+  @if (message()) {
+    <div class="alert success">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  @if (showForm()) {
+    <div class="form-card">
+      <div class="form-heading">
+        <h2>{{ editingId() === null ? 'Nouvel événement' : 'Modifier un événement' }}</h2>
+        <button class="close-btn" type="button" (click)="showForm.set(false)">✕</button>
+      </div>
+
+      <form (ngSubmit)="save()" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label>Titre *</label>
+            <input type="text" name="title" maxlength="150" [(ngModel)]="form.title" />
+            @if (submitted && errors['title']) {
+              <small class="field-error">{{ errors['title'] }}</small>
+            }
+          </div>
+          <div class="field">
+            <label>Catégorie</label>
+            <select name="category" [(ngModel)]="form.category">
+              <option value="CONFERENCE">Conférence</option>
+              <option value="CLUB">Club</option>
+              <option value="SPORT">Sport</option>
+              <option value="CULTURE">Culture</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Début *</label>
+            <input type="datetime-local" name="startDate" [(ngModel)]="form.startDate"
+                   [disabled]="editingId() !== null" />
+            @if (submitted && errors['startDate']) {
+              <small class="field-error">{{ errors['startDate'] }}</small>
+            }
+          </div>
+          <div class="field">
+            <label>Fin *</label>
+            <input type="datetime-local" name="endDate" [(ngModel)]="form.endDate"
+                   [disabled]="editingId() !== null" />
+            @if (submitted && errors['endDate']) {
+              <small class="field-error">{{ errors['endDate'] }}</small>
+            }
+          </div>
+          <div class="field">
+            <label>Salle (facultatif)</label>
+            <select name="roomId" [(ngModel)]="form.roomId" [disabled]="editingId() !== null">
+              <option [ngValue]="null">Aucune salle</option>
+              @for (room of rooms(); track room.id) {
+                <option [ngValue]="room.id">{{ room.name }} ({{ room.capacity }} places)</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label>Capacité *</label>
+            <input type="number" name="capacity" min="1" [(ngModel)]="form.capacity" />
+            @if (submitted && errors['capacity']) {
+              <small class="field-error">{{ errors['capacity'] }}</small>
+            }
+          </div>
+          <div class="field">
+            <label>Lieu</label>
+            <input type="text" name="location" maxlength="150" [(ngModel)]="form.location" />
+            @if (submitted && errors['location']) {
+              <small class="field-error">{{ errors['location'] }}</small>
+            }
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <input type="text" name="description" maxlength="255" [(ngModel)]="form.description" />
+            @if (submitted && errors['description']) {
+              <small class="field-error">{{ errors['description'] }}</small>
+            }
+          </div>
+        </div>
+
+        @if (editingId() !== null) {
+          <p>Pour changer la salle ou l'horaire, supprime l'événement et recrée-le.</p>
+        }
+
+        <div class="form-actions">
+          <button type="button" class="secondary-btn" (click)="showForm.set(false)">Fermer</button>
+          <button type="submit" class="primary-btn">{{ editingId() === null ? 'Publier' : 'Enregistrer' }}</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (isStudent) {
+    <div class="field student-field">
+      <label>Mon identifiant étudiant</label>
+      <input type="number" [(ngModel)]="studentId" placeholder="Ex : 1" />
+    </div>
+  }
+
+  <div class="table-card">
+    <div class="table-heading">
+      <h2>Liste des événements</h2>
+      <button class="refresh-btn" (click)="load()">Actualiser</button>
+    </div>
+
+    <div class="filters">
+      <input type="search" placeholder="Rechercher un événement..."
+             [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)">
+        <option value="">Toutes les catégories</option>
+        <option value="CONFERENCE">Conférence</option>
+        <option value="CLUB">Club</option>
+        <option value="SPORT">Sport</option>
+        <option value="CULTURE">Culture</option>
+      </select>
+      <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <option value="">Tous les statuts</option>
+        <option value="PUBLISHED">Publié</option>
+        <option value="CANCELLED">Annulé</option>
+        <option value="FINISHED">Terminé</option>
+      </select>
+    </div>
+
+    @if (filtered().length === 0) {
+      <p class="empty-state">Aucun événement trouvé.</p>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>Événement</th>
+            <th>Catégorie</th>
+            <th>Date</th>
+            <th>Lieu</th>
+            <th>Salle</th>
+            <th>Inscrits</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+          <tbody>
+            @for (event of filtered(); track event.id) {
+              <tr>
+                <td>#{{ event.id }}</td>
+                <td class="student-name">{{ event.title }}</td>
+                <td>{{ event.category }}</td>
+                <td>{{ event.startDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ event.location || '—' }}</td>
+                <td>{{ roomName(event.roomId) }}</td>
+                <td>{{ confirmedCount(event) }} / {{ event.capacity }}</td>
+                <td>
+                  <span class="status" [class.cancelled]="event.status === 'CANCELLED'">
+                    {{ event.status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="actions">
+                    @if (isStudent && event.status === 'PUBLISHED') {
+                      <button class="edit-btn" (click)="register(event)">S'inscrire</button>
+                    }
+                    @if (isAdmin) {
+                      @if (event.status === 'PUBLISHED') {
+                        <button class="edit-btn" (click)="openEdit(event)">Modifier</button>
+                        <button class="secondary-btn" (click)="cancel(event)">Annuler</button>
+                      }
+                      <button class="delete-btn" (click)="remove(event)">Supprimer</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>
