@@ -1,1 +1,39 @@
-<p>attendance works!</p>
+<section class="students-page">
+  <h1>Gestion des présences</h1>
+  @if (message()) { <div class="alert">{{ message() }}</div> }
+
+  <form class="form-card" #f="ngForm" (ngSubmit)="save()">
+    <div class="form-grid">
+      <div class="field"><label>Séance (ID)</label>
+        <input type="number" name="sessionId" [(ngModel)]="form.sessionId" required></div>
+      <div class="field"><label>Enseignant</label>
+        <input name="teacherId" [(ngModel)]="form.teacherId" required></div>
+      <div class="field"><label>Date</label>
+        <input type="date" name="sheetDate" [(ngModel)]="form.sheetDate" required></div>
+      <div class="field"><label>Statut</label>
+        <select name="status" [(ngModel)]="form.status">
+          <option value="OPEN">Ouverte</option>
+          <option value="CLOSED">Clôturée</option>
+        </select></div>
+    </div>
+    <button class="primary-btn" type="submit" [disabled]="f.invalid">Enregistrer</button>
+  </form>
+
+  <div class="table-card">
+    <table>
+      <thead><tr><th>ID</th><th>Séance</th><th>Enseignant</th><th>Date</th><th>Statut</th><th>Actions</th></tr></thead>
+      <tbody>
+        @for (s of sheets(); track s.id) {
+          <tr>
+            <td>{{ s.id }}</td><td>{{ s.sessionId }}</td><td>{{ s.teacherId }}</td>
+            <td>{{ s.sheetDate }}</td><td>{{ s.status }}</td>
+            <td>
+              <button class="edit-btn" (click)="edit(s)">Modifier</button>
+              <button class="delete-btn" (click)="remove(s.id!)">Supprimer</button>
+            </td>
+          </tr>
+        } @empty { <tr><td colspan="6">Aucune fiche.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+</section>
