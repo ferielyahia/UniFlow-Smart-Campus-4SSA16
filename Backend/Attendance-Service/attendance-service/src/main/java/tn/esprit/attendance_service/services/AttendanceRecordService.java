@@ -1,9 +1,17 @@
+
 package tn.esprit.attendance_service.services;
 
+import tn.esprit.attendance_service.client.StudentClient;
+import tn.esprit.attendance_service.client.TimetableClient;
+import tn.esprit.attendance_service.dto.StudentDto;
+import tn.esprit.attendance_service.dto.SessionDto;
 import tn.esprit.attendance_service.entities.AttendanceRecord;
 import tn.esprit.attendance_service.entities.AttendanceSheet;
 import tn.esprit.attendance_service.repositories.AttendanceRecordRepository;
 import tn.esprit.attendance_service.repositories.AttendanceSheetRepository;
+
+import feign.FeignException;
+import feign.codec.DecodeException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,21 +27,25 @@ public class AttendanceRecordService {
 
     private final AttendanceRecordRepository recordRepository;
     private final AttendanceSheetRepository sheetRepository;
+    private final StudentClient studentClient;
+    private final TimetableClient timetableClient;
 
-    // Constructor injection
     public AttendanceRecordService(
             AttendanceRecordRepository recordRepository,
-            AttendanceSheetRepository sheetRepository) {
+            AttendanceSheetRepository sheetRepository,
+            StudentClient studentClient,
+            TimetableClient timetableClient) {
+
         this.recordRepository = recordRepository;
         this.sheetRepository = sheetRepository;
+        this.studentClient = studentClient;
+        this.timetableClient = timetableClient;
     }
 
-    // Get all attendance records
     public List<AttendanceRecord> getAllRecords() {
         return recordRepository.findAll();
     }
 
-    // Get a record by ID
     public AttendanceRecord getRecordById(Long id) {
         return recordRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -42,7 +54,6 @@ public class AttendanceRecordService {
                 ));
     }
 
-    // Get all records belonging to a sheet
     public List<AttendanceRecord> getRecordsBySheetId(Long sheetId) {
 
         sheetRepository.findById(sheetId)
@@ -54,7 +65,7 @@ public class AttendanceRecordService {
         return recordRepository.findBySheet_Id(sheetId);
     }
 
-    // Create a record inside an existing attendance sheet
+    // Create record: Attendance -> Student + Timetable
     public AttendanceRecord createRecord(
             Long sheetId, AttendanceRecord record) {
 
@@ -64,14 +75,27 @@ public class AttendanceRecordService {
                         "Attendance sheet not found: " + sheetId
                 ));
 
-        // Prevent duplicate records for the same student and sheet
+        if (record.getStudentId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Student ID is required"
+            );
+        }
+
         if (recordRepository.existsBySheet_IdAndStudentId(
                 sheetId, record.getStudentId())) {
+
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Student already has a record in this sheet"
             );
         }
+
+        // Verify the session through Timetable
+        verifySessionExists(sheet.getSessionId());
+
+        // Verify the student through Student Service
+        verifyStudentExists(record.getStudentId());
 
         record.setId(null);
         record.setSheet(sheet);
@@ -79,7 +103,7 @@ public class AttendanceRecordService {
         return recordRepository.save(record);
     }
 
-    // Update an existing record
+    // Update record: verify both remote services
     public AttendanceRecord updateRecord(
             Long id, AttendanceRecord updatedRecord) {
 
@@ -87,17 +111,33 @@ public class AttendanceRecordService {
 
         Long sheetId = existingRecord.getSheet().getId();
 
-        if (!Objects.equals(
+        if (updatedRecord.getStudentId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Student ID is required"
+            );
+        }
+
+        boolean studentChanged = !Objects.equals(
                 existingRecord.getStudentId(),
-                updatedRecord.getStudentId())
-                && recordRepository.existsBySheet_IdAndStudentId(
-                sheetId, updatedRecord.getStudentId())) {
+                updatedRecord.getStudentId()
+        );
+
+        if (studentChanged &&
+                recordRepository.existsBySheet_IdAndStudentId(
+                        sheetId, updatedRecord.getStudentId())) {
 
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Student already has a record in this sheet"
             );
         }
+
+        // Verify the session through Timetable
+        verifySessionExists(existingRecord.getSheet().getSessionId());
+
+        // Verify the student through Student Service
+        verifyStudentExists(updatedRecord.getStudentId());
 
         existingRecord.setStudentId(updatedRecord.getStudentId());
         existingRecord.setStatus(updatedRecord.getStatus());
@@ -106,11 +146,113 @@ public class AttendanceRecordService {
         return recordRepository.save(existingRecord);
     }
 
-    // Delete an attendance record
     public void deleteRecord(Long id) {
-
         AttendanceRecord existingRecord = getRecordById(id);
-
         recordRepository.delete(existingRecord);
+    }
+
+    // Student verification
+    private void verifyStudentExists(Long studentId) {
+
+        try {
+            StudentDto student = studentClient.getStudentById(studentId);
+
+            if (student == null || student.id() == null
+                    || !studentId.equals(student.id())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_GATEWAY,
+                        "Invalid response from Student Service"
+                );
+            }
+
+        } catch (FeignException.NotFound ex) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Student not found: " + studentId,
+                    ex
+            );
+
+        } catch (DecodeException ex) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Invalid Student Service response",
+                    ex
+            );
+
+        } catch (FeignException ex) {
+
+            if (ex.status() == 409) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Student Service rejected the request",
+                        ex
+                );
+            }
+
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Student Service is unavailable",
+                    ex
+            );
+        }
+    }
+
+    // Timetable verification
+    private void verifySessionExists(Long sessionId) {
+
+        if (sessionId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Session ID is required"
+            );
+        }
+
+        try {
+            SessionDto session = timetableClient.getSessionById(sessionId);
+
+            if (session == null || session.id() == null
+                    || !sessionId.equals(session.id())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_GATEWAY,
+                        "Invalid response from Timetable Service"
+                );
+            }
+
+        } catch (FeignException.NotFound ex) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Session not found: " + sessionId,
+                    ex
+            );
+
+        } catch (DecodeException ex) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Invalid Timetable Service response",
+                    ex
+            );
+
+        } catch (FeignException ex) {
+
+            if (ex.status() == 409) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Timetable Service rejected the request",
+                        ex
+                );
+            }
+
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Timetable Service is unavailable",
+                    ex
+            );
+        }
     }
 }
