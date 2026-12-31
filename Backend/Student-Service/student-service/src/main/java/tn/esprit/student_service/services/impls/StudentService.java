@@ -1,15 +1,16 @@
 
-package tn.esprit.student_service.services;
+package tn.esprit.student_service.services.impls;
 
 import tn.esprit.student_service.entities.Student;
 import org.springframework.stereotype.Service;
 import tn.esprit.student_service.repositories.StudentRepository;
+import tn.esprit.student_service.services.IStudentServices;
 
 import java.util.List;
 import java.util.Optional;
 
 @Service
-public class StudentService {
+public class StudentService implements IStudentServices {
 
     private final StudentRepository studentRepository;
 

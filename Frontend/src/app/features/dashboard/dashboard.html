@@ -1,0 +1,84 @@
+<div class="dashboard">
+
+  <section class="welcome-section">
+    <div>
+      <span class="welcome-label">ESPACE ADMINISTRATION</span>
+      <h2>Bienvenue sur UniFlow 👋</h2>
+      <p>Voici un aperçu de votre campus aujourd'hui.</p>
+    </div>
+    <div class="date-card">
+      <span>ANNÉE UNIVERSITAIRE</span>
+      <strong>2026 – 2027</strong>
+    </div>
+  </section>
+
+  <section class="stats-grid">
+    @for (stat of stats; track stat.title) {
+      <article class="stat-card">
+        <div class="stat-top">
+          <span class="stat-title">{{ stat.title }}</span>
+          <div class="stat-icon" [class]="stat.color">
+            {{ stat.icon }}
+          </div>
+        </div>
+        <h3>{{ stat.value }}</h3>
+        <p>{{ stat.detail }}</p>
+      </article>
+    }
+  </section>
+
+  <section class="modules-section">
+    <div class="section-heading">
+      <div>
+        <h2>Modules du campus</h2>
+        <p>Accédez rapidement aux différents services.</p>
+      </div>
+      <span class="module-count">6 modules</span>
+    </div>
+
+    <div class="modules-grid">
+      @for (module of modules; track module.name) {
+        <article class="module-card">
+          <div class="module-icon" [class]="module.color">
+            {{ module.icon }}
+          </div>
+          <div class="module-info">
+            <h3>{{ module.name }}</h3>
+            <p>{{ module.description }}</p>
+          </div>
+          <span class="module-arrow">→</span>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="activity-section">
+    <div class="section-heading">
+      <div>
+        <h2>Activité récente</h2>
+        <p>Suivi des dernières activités du campus.</p>
+      </div>
+    </div>
+
+    <div class="activity-card">
+      <div class="activity-item">
+        <span class="activity-dot blue-dot"></span>
+        <div>
+          <strong>Gestion des étudiants</strong>
+          <p>Le module de gestion des étudiants est disponible.</p>
+        </div>
+        <span class="activity-status">Module</span>
+      </div>
+
+      <div class="activity-item">
+        <span class="activity-dot green-dot"></span>
+        <div>
+          <strong>Vie du campus</strong>
+          <p>Le service des annonces est intégré à UniFlow.</p>
+        </div>
+        <span class="activity-status">Module</span>
+      </div>
+    </div>
+  </section>
+
+</div>
