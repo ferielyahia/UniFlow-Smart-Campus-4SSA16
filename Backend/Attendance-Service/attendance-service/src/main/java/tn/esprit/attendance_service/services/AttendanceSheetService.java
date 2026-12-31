@@ -1,6 +1,6 @@
-
 package tn.esprit.attendance_service.services;
 
+import tn.esprit.attendance_service.client.CourseClient;
 import tn.esprit.attendance_service.client.TimetableClient;
 import tn.esprit.attendance_service.dto.SessionDto;
 import tn.esprit.attendance_service.entities.AttendanceSheet;
@@ -21,44 +21,41 @@ public class AttendanceSheetService {
 
     private final AttendanceSheetRepository attendanceSheetRepository;
     private final TimetableClient timetableClient;
+    private final CourseClient courseClient;
 
-    // Constructor injection
     public AttendanceSheetService(
             AttendanceSheetRepository attendanceSheetRepository,
-            TimetableClient timetableClient) {
+            TimetableClient timetableClient,
+            CourseClient courseClient) {
         this.attendanceSheetRepository = attendanceSheetRepository;
         this.timetableClient = timetableClient;
+        this.courseClient = courseClient;
     }
 
-    // Get all attendance sheets
     public List<AttendanceSheet> getAllSheets() {
         return attendanceSheetRepository.findAll();
     }
 
-    // Get an attendance sheet by ID
     public AttendanceSheet getSheetById(Long id) {
         return attendanceSheetRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Attendance sheet not found with ID: " + id
-                ));
+                        "Attendance sheet not found with ID: " + id));
     }
 
-    // Create a new attendance sheet
     public AttendanceSheet createSheet(AttendanceSheet sheet) {
 
-        // Verify that the session exists in Timetable Service
         verifySessionExists(sheet.getSessionId());
 
-        // Check local uniqueness
+        // Attendance -> Course : l'enseignant doit avoir une affectation
+        verifyTeacherAssigned(String.valueOf(sheet.getTeacherId()));
+
         if (attendanceSheetRepository.existsBySessionId(sheet.getSessionId())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "An attendance sheet already exists for this session"
-            );
+                    "An attendance sheet already exists for this session");
         }
 
-        // Associate every attendance record with its parent sheet
         if (sheet.getRecords() != null) {
             sheet.getRecords().forEach(record -> record.setSheet(sheet));
         }
@@ -66,28 +63,26 @@ public class AttendanceSheetService {
         return attendanceSheetRepository.save(sheet);
     }
 
-    // Update an existing attendance sheet
     public AttendanceSheet updateSheet(Long id, AttendanceSheet updatedSheet) {
 
         AttendanceSheet existingSheet = getSheetById(id);
 
         boolean sessionChanged = !Objects.equals(
                 existingSheet.getSessionId(),
-                updatedSheet.getSessionId()
-        );
+                updatedSheet.getSessionId());
 
         if (sessionChanged) {
 
-            // Verify the new session in Timetable
             verifySessionExists(updatedSheet.getSessionId());
 
             if (attendanceSheetRepository.existsBySessionId(updatedSheet.getSessionId())) {
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
-                        "An attendance sheet already exists for this session"
-                );
+                        "An attendance sheet already exists for this session");
             }
         }
+
+        verifyTeacherAssigned(String.valueOf(updatedSheet.getTeacherId()));
 
         existingSheet.setSessionId(updatedSheet.getSessionId());
         existingSheet.setTeacherId(updatedSheet.getTeacherId());
@@ -97,22 +92,43 @@ public class AttendanceSheetService {
         return attendanceSheetRepository.save(existingSheet);
     }
 
-    // Delete an attendance sheet
     public void deleteSheet(Long id) {
-
-        AttendanceSheet existingSheet = getSheetById(id);
-
-        attendanceSheetRepository.delete(existingSheet);
+        attendanceSheetRepository.delete(getSheetById(id));
     }
 
-    // Synchronous communication with Timetable using OpenFeign
+    // Communication synchrone avec Course Service (OpenFeign)
+    private void verifyTeacherAssigned(String teacherId) {
+
+        Long id;
+        try {
+            id = Long.valueOf(teacherId.trim());
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Teacher ID must be a number");
+        }
+
+        try {
+            if (courseClient.byTeacher(id).isEmpty()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Teacher " + id + " is not assigned to any course");
+            }
+        } catch (FeignException ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Course Service is unavailable",
+                    ex);
+        }
+    }
+
+    // Communication synchrone avec Timetable (OpenFeign)
     private void verifySessionExists(Long sessionId) {
 
         if (sessionId == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Session ID is required"
-            );
+                    "Session ID is required");
         }
 
         try {
@@ -121,41 +137,32 @@ public class AttendanceSheetService {
             if (session == null) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_GATEWAY,
-                        "Timetable Service returned an empty response"
-                );
+                        "Timetable Service returned an empty response");
             }
 
         } catch (FeignException.NotFound ex) {
-
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
                     "Session not found in Timetable Service: " + sessionId,
-                    ex
-            );
+                    ex);
 
         } catch (DecodeException ex) {
-
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
                     "Invalid response received from Timetable Service",
-                    ex
-            );
+                    ex);
 
         } catch (FeignException ex) {
-
             if (ex.status() == 409) {
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
                         "Timetable Service rejected the request",
-                        ex
-                );
+                        ex);
             }
-
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Timetable Service is unavailable",
-                    ex
-            );
+                    ex);
         }
     }
 }
