@@ -12,7 +12,7 @@ export class AuthService {
     clientId: 'uniflow-client'
   });
 
-  
+
     async init(): Promise<boolean> {
     return this.keycloak.init({
         onLoad: 'login-required',
@@ -51,5 +51,9 @@ export class AuthService {
     await this.keycloak.updateToken(30);
 
     return this.keycloak.token;
+  }
+
+  hasRole(role: string): boolean {
+    return this.keycloak.hasRealmRole(role);
   }
 }
